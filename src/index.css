@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@theme {
+  --color-tertiary: #446255;
+  --color-primary-fixed-dim: #ffb4a3;
+  --color-outline-variant: #ddc0ba;
+  --color-surface-container: #ecefeb;
+  --color-on-secondary-container: #714d00;
+  --color-on-background: #181c1b;
+  --color-tertiary-container: #5c7b6d;
+  --color-secondary-fixed: #ffdead;
+  --color-on-surface: #181c1b;
+  --color-primary-fixed: #ffdad2;
+  --color-on-error-container: #93000a;
+  --color-on-secondary: #ffffff;
+  --color-surface-container-low: #f1f4f1;
+  --color-on-secondary-fixed: #281900;
+  --color-tertiary-fixed-dim: #adcebe;
+  --color-on-tertiary-container: #f5fff8;
+  --color-inverse-surface: #2d312f;
+  --color-primary: #9e3c26;
+  --color-on-error: #ffffff;
+  --color-tertiary-fixed: #c8ead9;
+  --color-on-secondary-fixed-variant: #604100;
+  --color-primary-container: #be543c;
+  --color-on-primary-container: #fffbff;
+  --color-on-tertiary-fixed: #012016;
+  --color-on-surface-variant: #57423d;
+  --color-on-tertiary-fixed-variant: #2f4d40;
+  --color-surface: #f7faf7;
+  --color-on-primary-fixed-variant: #822714;
+  --color-on-tertiary: #ffffff;
+  --color-background: #f7faf7;
+  --color-secondary-fixed-dim: #fabc4d;
+  --color-secondary: #7e5700;
+  --color-surface-bright: #f7faf7;
+  --color-surface-container-high: #e6e9e6;
+  --color-error: #ba1a1a;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-highest: #e0e3e0;
+  --color-inverse-primary: #ffb4a3;
+  --color-surface-tint: #a13e28;
+  --color-surface-dim: #d8dbd7;
+  --color-on-primary-fixed: #3d0600;
+  --color-surface-variant: #e0e3e0;
+  --color-on-primary: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-secondary-container: #fdbe50;
+  --color-outline: #8a726c;
+  --color-inverse-on-surface: #eef1ee;
+
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    background-color: #f7faf7;
+    color: #181c1b;
+  }
+
+  body {
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  user-select: none;
+}
+
+.material-symbols-filled {
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+  user-select: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

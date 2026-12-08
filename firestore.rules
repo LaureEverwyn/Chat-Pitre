@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isHouseholdMember(householdId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/households/$(householdId)/members/$(request.auth.uid));
+    }
+
+    function isHouseholdOwner(householdId) {
+      return isSignedIn() && get(/databases/$(database)/documents/households/$(householdId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidHousehold(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'petName', 'petAge', 'petWeightKg', 'caregivers', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'petName', 'petAge', 'petWeightKg', 'caregivers', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.petName is string && data.petName.size() >= 1 && data.petName.size() <= 40
+        && data.petAge is string && data.petAge.size() >= 1 && data.petAge.size() <= 30
+        && data.petWeightKg is number && data.petWeightKg >= 0.5 && data.petWeightKg <= 25
+        && data.caregivers is list && data.caregivers.size() >= 1 && data.caregivers.size() <= 6
+        && data.caregivers[0] is string && data.caregivers[0].size() >= 1 && data.caregivers[0].size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHouseholdMember(data, memberUid) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'joinedAt'])
+        && isValidId(data.uid) && data.uid == memberUid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.role in ['owner', 'caregiver']
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidMeal(data) {
+      return data.keys().hasAll(['authorId', 'caregiverName', 'mealType', 'title', 'grams', 'appetite', 'note', 'fedAtIso', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'caregiverName', 'mealType', 'title', 'grams', 'appetite', 'note', 'fedAtIso', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorId)
+        && data.caregiverName is string && data.caregiverName.size() >= 1 && data.caregiverName.size() <= 40
+        && data.mealType in ['croquettes', 'patee', 'friandise']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.grams is number && data.grams >= 1 && data.grams <= 500
+        && data.appetite in ['super', 'lent', 'reste']
+        && data.note is string && data.note.size() <= 300
+        && data.fedAtIso is string && data.fedAtIso.size() >= 10 && data.fedAtIso.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll(['authorId', 'category', 'title', 'clinicName', 'doctorName', 'address', 'dateIso', 'summary', 'weightKg', 'status', 'reminderEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'category', 'title', 'clinicName', 'doctorName', 'address', 'dateIso', 'summary', 'weightKg', 'status', 'reminderEnabled', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorId)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.clinicName is string && data.clinicName.size() >= 1 && data.clinicName.size() <= 100
+        && data.doctorName is string && data.doctorName.size() >= 1 && data.doctorName.size() <= 80
+        && data.address is string && data.address.size() <= 160
+        && data.dateIso is string && data.dateIso.size() >= 10 && data.dateIso.size() <= 40
+        && data.summary is string && data.summary.size() <= 400
+        && data.weightKg is number && data.weightKg >= 0.5 && data.weightKg <= 25
+        && data.status in ['upcoming', 'completed']
+        && data.reminderEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'activeHouseholdId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'activeHouseholdId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid) && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.email is string && data.email.size() <= 120
+        && isValidId(data.activeHouseholdId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /households/{householdId} {
+      allow get: if isValidId(householdId) && isHouseholdMember(householdId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(householdId)
+        && isValidHousehold(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/households/$(householdId)/members/$(request.auth.uid));
+      allow update: if isSignedIn()
+        && isValidId(householdId)
+        && isValidHousehold(incoming())
+        && isHouseholdMember(householdId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isHouseholdOwner(householdId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'petName', 'petAge', 'petWeightKg', 'caregivers', 'updatedAt']))
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['petWeightKg', 'updatedAt']))
+        );
+      allow delete: if isValidId(householdId) && isHouseholdOwner(householdId);
+
+      match /members/{memberUid} {
+        allow get: if isValidId(householdId) && isValidId(memberUid) && isHouseholdMember(householdId);
+        allow list: if isValidId(householdId) && isHouseholdMember(householdId);
+        allow create: if isSignedIn()
+          && isValidId(householdId)
+          && isValidId(memberUid)
+          && isValidHouseholdMember(incoming(), memberUid)
+          && incoming().joinedAt == request.time
+          && (
+            (memberUid == request.auth.uid && incoming().role == 'owner' && getAfter(/databases/$(database)/documents/households/$(householdId)).data.ownerId == request.auth.uid)
+            || (isHouseholdOwner(householdId) && incoming().role == 'caregiver')
+          );
+        allow update: if isSignedIn()
+          && isValidId(householdId)
+          && isValidId(memberUid)
+          && isValidHouseholdMember(incoming(), memberUid)
+          && isHouseholdOwner(householdId)
+          && incoming().uid == existing().uid
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role']);
+        allow delete: if isValidId(householdId) && isValidId(memberUid)
+          && (isHouseholdOwner(householdId) || (isSignedIn() && memberUid == request.auth.uid));
+      }
+
+      match /meals/{mealId} {
+        allow get: if isValidId(householdId) && isValidId(mealId) && isHouseholdMember(householdId);
+        allow list: if isValidId(householdId) && isHouseholdMember(householdId);
+        allow create: if isSignedIn()
+          && isValidId(householdId)
+          && isValidId(mealId)
+          && isValidMeal(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isHouseholdMember(householdId);
+        allow update: if isSignedIn()
+          && isValidId(householdId)
+          && isValidId(mealId)
+          && isValidMeal(incoming())
+          && isHouseholdMember(householdId)
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['caregiverName', 'mealType', 'title', 'grams', 'appetite', 'note', 'fedAtIso', 'updatedAt']))
+            || incoming().diff(existing()).affectedKeys().hasOnly(['appetite', 'note', 'updatedAt'])
+          );
+        allow delete: if isValidId(householdId) && isValidId(mealId)
+          && isHouseholdMember(householdId)
+          && (existing().authorId == request.auth.uid || isHouseholdOwner(householdId));
+      }
+
+      match /appointments/{appointmentId} {
+        allow get: if isValidId(householdId) && isValidId(appointmentId) && isHouseholdMember(householdId);
+        allow list: if isValidId(householdId) && isHouseholdMember(householdId);
+        allow create: if isSignedIn()
+          && isValidId(householdId)
+          && isValidId(appointmentId)
+          && isValidAppointment(incoming())
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isHouseholdMember(householdId);
+        allow update: if isSignedIn()
+          && isValidId(householdId)
+          && isValidId(appointmentId)
+          && isValidAppointment(incoming())
+          && isHouseholdMember(householdId)
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'completed'
+          && (
+            (incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'clinicName', 'doctorName', 'address', 'dateIso', 'summary', 'weightKg', 'reminderEnabled', 'updatedAt']) && incoming().status == existing().status)
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'summary', 'weightKg', 'updatedAt']) && incoming().status == 'completed')
+          );
+        allow delete: if isValidId(householdId) && isValidId(appointmentId)
+          && isHouseholdMember(householdId)
+          && (existing().authorId == request.auth.uid || isHouseholdOwner(householdId));
+      }
+    }
+
+    // --- Isolated Private PII Profile ---
+    match /users/{userId}/private/{docId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && request.auth.uid == userId && docId == 'profile';
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidId(docId)
+        && docId == 'profile'
+        && request.auth.uid == userId
+        && isValidUserPrivateProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidId(docId)
+        && docId == 'profile'
+        && request.auth.uid == userId
+        && isValidUserPrivateProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'activeHouseholdId', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(userId) && isValidId(docId) && request.auth.uid == userId && docId == 'profile';
+    }
+  }
+}

@@ -1,0 +1,283 @@
+{
+  "entities": {
+    "Household": {
+      "title": "Household",
+      "description": "Shared household workspace for tracking Flynn's meals and vet care.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the household owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the household.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "petName": {
+          "type": "string",
+          "description": "Name of the cat.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "petAge": {
+          "type": "string",
+          "description": "Formatted age of the cat.",
+          "maxLength": 30
+        },
+        "petWeightKg": {
+          "type": "number",
+          "description": "Current weight in kilograms."
+        },
+        "caregivers": {
+          "type": "array",
+          "description": "Bounded list of caregiver display names."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["ownerId", "name", "petName", "petAge", "petWeightKg", "caregivers", "createdAt", "updatedAt"]
+    },
+    "HouseholdMember": {
+      "title": "HouseholdMember",
+      "description": "Membership record granting household access.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Member user UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name inside the household.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "caregiver"],
+          "description": "Member role."
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server join timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "role", "joinedAt"]
+    },
+    "MealEntry": {
+      "title": "MealEntry",
+      "description": "A recorded meal or treat served to Flynn.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "UID of the user who logged this meal.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "caregiverName": {
+          "type": "string",
+          "description": "Caregiver who served the meal.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "mealType": {
+          "type": "string",
+          "enum": ["croquettes", "patee", "friandise"],
+          "description": "Meal category."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short food label.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "grams": {
+          "type": "number",
+          "description": "Portion size in grams."
+        },
+        "appetite": {
+          "type": "string",
+          "enum": ["super", "lent", "reste"],
+          "description": "Appetite reaction."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional behavioral note.",
+          "maxLength": 300
+        },
+        "fedAtIso": {
+          "type": "string",
+          "description": "ISO date-time when the meal was served.",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["authorId", "caregiverName", "mealType", "title", "grams", "appetite", "note", "fedAtIso", "createdAt", "updatedAt"]
+    },
+    "VetAppointment": {
+      "title": "VetAppointment",
+      "description": "Veterinary appointment or completed consultation.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "UID of the creator.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Appointment category label.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "description": "Appointment title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "clinicName": {
+          "type": "string",
+          "description": "Veterinary clinic name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "doctorName": {
+          "type": "string",
+          "description": "Veterinarian name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "description": "Clinic street address.",
+          "maxLength": 160
+        },
+        "dateIso": {
+          "type": "string",
+          "description": "ISO date-time of the appointment.",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "summary": {
+          "type": "string",
+          "description": "Consultation notes or preparation summary.",
+          "maxLength": 400
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "Recorded weight in kg."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["upcoming", "completed"],
+          "description": "Appointment lifecycle state."
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Whether automated reminder is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["authorId", "category", "title", "clinicName", "doctorName", "address", "dateIso", "summary", "weightKg", "status", "reminderEnabled", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private PII profile isolated per user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "User UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "maxLength": 60
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address.",
+          "maxLength": 120
+        },
+        "activeHouseholdId": {
+          "type": "string",
+          "description": "Currently active household ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "email", "activeHouseholdId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/households/{householdId}": {
+      "schema": { "$ref": "#/entities/Household" },
+      "description": "Household workspace documents."
+    },
+    "/households/{householdId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/HouseholdMember" },
+      "description": "Household membership subcollection."
+    },
+    "/households/{householdId}/meals/{mealId}": {
+      "schema": { "$ref": "#/entities/MealEntry" },
+      "description": "Chronological meal logs for Flynn."
+    },
+    "/households/{householdId}/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/VetAppointment" },
+      "description": "Upcoming and past veterinary visits."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Isolated private PII profile document (docId = profile)."
+    }
+  }
+}

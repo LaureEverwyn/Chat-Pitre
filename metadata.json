@@ -1,0 +1,6 @@
+{
+  "name": "Chat'Pitre",
+  "description": "Carnet de repas collaboratif et suivi vétérinaire intelligent pour Flynn.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
